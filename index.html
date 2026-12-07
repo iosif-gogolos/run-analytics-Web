@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="color-scheme" content="light dark">
+  <title>Run Analytics</title>
+  <link rel="stylesheet" href="css/style.css">
+  <script src="vendor/chart.umd.min.js" defer></script>
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <div class="top-inner">
+      <h1>Run Analytics</h1>
+      <div id="sourceSwitch" class="switch" role="radiogroup" data-i18n-aria="source.aria"></div>
+      <div class="tools">
+        <label class="lang"><span class="sr-only" data-i18n="lang.label"></span><select id="selLang"></select></label>
+        <button type="button" id="btnSettings" data-i18n="tool.settings"></button>
+        <label class="btn" for="csvFile" data-i18n="tool.loadCsv"></label>
+        <input type="file" id="csvFile" accept=".csv,text/csv" hidden>
+        <button type="button" id="btnCopy" data-i18n="tool.copy"></button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <p id="status" class="status" role="status" aria-live="polite"></p>
+
+    <section class="track" aria-labelledby="trackTitle">
+      <div class="track-head">
+        <div>
+          <h2 id="trackTitle" data-i18n="track.title"></h2>
+          <p class="big" id="trackBig"></p>
+          <p class="muted" id="trackSub"></p>
+        </div>
+        <div class="donut"><canvas id="cDonut" role="img" data-i18n-aria="track.donutAria"></canvas></div>
+      </div>
+      <div id="trackGrid" class="grid108"></div>
+      <ul class="legend" data-i18n-aria="legend.aria">
+        <li><i class="cell cell-both"></i><span data-i18n="legend.both"></span></li>
+        <li><i class="cell cell-single"></i><span data-i18n="legend.single"></span></li>
+        <li><i class="cell cell-none"></i><span data-i18n="legend.none"></span></li>
+        <li><i class="cell cell-open"></i><span data-i18n="legend.open"></span></li>
+      </ul>
+    </section>
+
+    <section aria-labelledby="kpiTitle">
+      <h2 id="kpiTitle" class="sr-only" data-i18n="kpi.title"></h2>
+      <dl id="kpis" class="kpis"></dl>
+    </section>
+
+    <section aria-labelledby="mobTitle">
+      <h2 id="mobTitle" data-i18n="mob.title"></h2>
+      <p class="muted" data-i18n="mob.intro"></p>
+      <div class="pickers">
+        <label><span data-i18n="mob.for"></span> <select id="selMob"></select></label>
+      </div>
+      <div class="mob-grid">
+        <div class="panel" id="mobBefore"></div>
+        <div class="panel" id="mobAfter"></div>
+      </div>
+    </section>
+
+    <section aria-labelledby="tipsTitle">
+      <h2 id="tipsTitle" data-i18n="tips.title"></h2>
+      <div id="tips" class="tips"></div>
+    </section>
+
+    <section aria-labelledby="chartsTitle">
+      <h2 id="chartsTitle" data-i18n="charts.title"></h2>
+      <div class="charts">
+        <figure class="panel"><figcaption id="tDist"></figcaption><p class="note" id="nDist" hidden></p><div class="cv"><canvas id="cDist"></canvas></div></figure>
+        <figure class="panel"><figcaption id="tHR"></figcaption><p class="note" id="nHR" hidden></p><div class="cv"><canvas id="cHR"></canvas></div></figure>
+        <figure class="panel"><figcaption id="tWeek"></figcaption><p class="note" id="nWeek" hidden></p><div class="cv"><canvas id="cWeek"></canvas></div></figure>
+        <figure class="panel"><figcaption id="tEff"></figcaption><p class="note" id="nEff" hidden></p><div class="cv"><canvas id="cEff"></canvas></div></figure>
+      </div>
+    </section>
+
+    <section aria-labelledby="anaTitle">
+      <h2 id="anaTitle" data-i18n="ana.title"></h2>
+      <div class="pickers">
+        <label><span data-i18n="ana.metricA"></span> <select id="selA"></select></label>
+        <label><span data-i18n="ana.metricB"></span> <select id="selB"></select></label>
+      </div>
+      <div class="charts">
+        <figure class="panel"><figcaption id="tA"></figcaption><p class="note" id="nA" hidden></p><div class="cv"><canvas id="cA"></canvas></div></figure>
+        <figure class="panel" id="panelB"><figcaption id="tB"></figcaption><p class="note" id="nB" hidden></p><div class="cv"><canvas id="cB"></canvas></div></figure>
+      </div>
+    </section>
+
+    <section aria-labelledby="cmpTitle">
+      <h2 id="cmpTitle" data-i18n="cmp.title"></h2>
+      <p class="muted" data-i18n="cmp.intro"></p>
+      <div class="charts">
+        <figure class="panel"><figcaption id="tDelta"></figcaption><p class="note" id="nDelta" hidden></p><div class="cv"><canvas id="cDelta"></canvas></div></figure>
+        <div class="panel scroll"><table id="cmpTable"></table></div>
+      </div>
+    </section>
+
+    <section aria-labelledby="runsTitle">
+      <h2 id="runsTitle" data-i18n="runs.title"></h2>
+      <div class="pickers">
+        <label><span data-i18n="runs.activity"></span> <select id="selAct"></select></label>
+      </div>
+      <div class="panel scroll"><table id="runTable"></table></div>
+    </section>
+
+    <p class="foot" id="foot"></p>
+  </main>
+
+  <dialog id="detail" aria-labelledby="detailTitle">
+    <form method="dialog" class="dlg-head"><h2 id="detailTitle"></h2><button data-i18n="dlg.close"></button></form>
+    <div id="detailBody"></div>
+  </dialog>
+
+  <dialog id="settings" aria-labelledby="setTitle">
+    <form method="dialog" class="dlg-head"><h2 id="setTitle" data-i18n="set.title"></h2><button data-i18n="dlg.done"></button></form>
+    <div class="fields">
+      <label><span data-i18n="set.range"></span>
+        <select id="setRange">
+          <option value="7" data-i18n="set.range7"></option><option value="30" data-i18n="set.range30"></option>
+          <option value="90" data-i18n="set.range90"></option><option value="0" data-i18n="set.rangeAll"></option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" id="setImp"> <span data-i18n="set.imperial"></span></label>
+      <label class="check"><input type="checkbox" id="setHide"> <span data-i18n="set.hide"></span></label>
+      <label><span data-i18n="set.easy"></span> <input type="number" id="setEasy" min="100" max="160" step="1"></label>
+      <label><span data-i18n="set.goal"></span> <input type="number" id="setGoal" min="10" max="1000" step="1"></label>
+    </div>
+  </dialog>
+</body>
+</html>
