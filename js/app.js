@@ -39,8 +39,10 @@ function renderAll() {
   if (state.metricB) metricChart('B', 'cB', state.metricB, runs);
   renderCompareTable(runs);
   renderRunTable(runs);
-  fillMobilitySelect();
-  renderMobility();
+  // Mobility bleibt unabhängig von der ausgewählten Sportart.
+  // Alle Trainingsdaten stehen für die Zuordnung zur Verfügung.
+  fillMobilitySelect(state.runs);
+  renderMobility(state.runs);
   const origin = state.origin ? t(state.origin.key, state.origin.params) : '';
   $('foot').textContent = t('foot', { origin, n: state.runs.length });
 }
