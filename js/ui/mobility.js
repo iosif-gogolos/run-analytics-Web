@@ -1,126 +1,246 @@
+
 import { t } from '../i18n/index.js';
-import { fmtDate } from '../core/format.js';
-import { hasAnyContent } from '../core/csv.js';
-import { EXERCISES, PHASES, itemKeys, isDone, countDone, loadMobility, saveMobility, checkedFor, setChecked, resetPhase } from '../core/mobility.js';
-import { state, saveSettings } from '../state.js';
+
+import {
+  EXERCISES,
+  RECOVERY_EXERCISES,
+  PHASES,
+  phaseExercises,
+  itemKeys,
+  isDone,
+  countDone,
+  loadMobility,
+  saveMobility,
+  checkedFor,
+  setChecked,
+  resetPhase,
+} from '../core/mobility.js';
+
 import { $ } from './dom.js';
 
-let data = loadMobility();
+let mobilityData = loadMobility();
+let selectedRunId = null;
+let currentRuns = [];
 
-export const nextRunId = () => (state.runs.length ? Math.max(...state.runs.map((r) => r.id)) : 0) + 1;
-export const selectedRunId = () => (state.mobRun === 'next' || !state.mobRun ? nextRunId() : Number(state.mobRun));
+const PHASE_CONFIG = {
+  before: {
+    target: 'mobBefore',
+    title: 'Vor dem Training',
+    description: 'Mobilisierung und Vorbereitung',
+  },
+  after: {
+    target: 'mobAfter',
+    title: 'Nach dem Training',
+    description: 'Dehnen und Beweglichkeit',
+  },
+  recovery: {
+    target: 'mobRecovery',
+    title: 'Recovery Day',
+    description: 'Aktive Regeneration und Kraftkontrolle',
+  },
+};
 
-/** Kurztext für die Detailansicht eines Laufs. */
-export function mobilitySummary(runId) {
-  const total = EXERCISES.length;
-  return t('mob.summary', {
-    b: countDone(checkedFor(data, runId, 'before')), a: countDone(checkedFor(data, runId, 'after')), total,
-  });
+function escapeHTML(value) {
+  return String(value ?? '').replace(/[&<>"']/g, (char) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#039;',
+  })[char]);
 }
 
-function amountText(ex) {
-  return ex.kind === 'reps' ? t('mob.reps', { n: ex.n }) : t('mob.seconds', { n: ex.n });
+function exerciseTitle(exercise, phase) {
+  if (exercise.name) return exercise.name;
+
+  return t(`mob.exercise.${exercise.id}`);
 }
 
-function checkbox(runId, phase, key, labelText) {
-  const label = document.createElement('label');
-  label.className = 'chk';
-  const input = document.createElement('input');
-  input.type = 'checkbox';
-  input.checked = checkedFor(data, runId, phase).includes(key);
-  input.addEventListener('change', () => {
-    data = setChecked(data, runId, phase, key, input.checked);
-    saveMobility(data);
-    renderMobility();
-  });
-  const span = document.createElement('span');
-  span.textContent = labelText;
-  label.append(input, span);
-  return label;
+function exerciseDescription(exercise) {
+  return exercise.description
+    ? `<p class="muted">${escapeHTML(exercise.description)}</p>`
+    : '';
 }
 
-function renderPhase(host, runId, phase) {
-  const checked = checkedFor(data, runId, phase);
-  const done = countDone(checked);
-  const total = EXERCISES.length;
+function renderExercise(exercise, phase, checked) {
+  const keys = itemKeys(exercise);
+  const completed = isDone(exercise, checked);
 
-  const head = document.createElement('div');
-  head.className = 'mob-head';
-  const h = document.createElement('h3');
-  h.textContent = t(`mob.${phase}`);
-  const prog = document.createElement('progress');
-  prog.max = total;
-  prog.value = done;
-  prog.setAttribute('aria-label', `${t(`mob.${phase}`)}: ${t('mob.progress', { done, total })}`);
-  const count = document.createElement('span');
-  count.className = 'mob-count';
-  count.textContent = t('mob.progress', { done, total });
-  const reset = document.createElement('button');
-  reset.type = 'button';
-  reset.textContent = t('mob.reset');
-  reset.addEventListener('click', () => { data = resetPhase(data, runId, phase); saveMobility(data); renderMobility(); });
-  head.append(h, count, reset);
+  const title = exerciseTitle(exercise, phase);
 
-  const ul = document.createElement('ul');
-  ul.className = 'checklist';
-  ul.setAttribute('aria-label', t('mob.listAria', { phase: t(`mob.${phase}`) }));
-  for (const ex of EXERCISES) {
-    const li = document.createElement('li');
-    li.className = isDone(ex, checked) ? 'done' : '';
-    const num = document.createElement('span');
-    num.className = 'ex-num';
-    num.textContent = String(ex.id);
-    const body = document.createElement('div');
-    body.className = 'ex-body';
-    const text = document.createElement('span');
-    text.className = 'ex-text';
-    text.textContent = t(`ex.${ex.id}`);
-    const amt = document.createElement('span');
-    amt.className = 'ex-amt';
-    amt.textContent = amountText(ex);
-    const boxes = document.createElement('div');
-    boxes.className = 'ex-boxes';
-    if (ex.sides) {
-      boxes.append(checkbox(runId, phase, `${ex.id}:r`, t('mob.right')), checkbox(runId, phase, `${ex.id}:l`, t('mob.left')));
-    } else {
-      boxes.append(checkbox(runId, phase, String(ex.id), t('mob.done')));
-    }
-    body.append(text, amt);
-    li.append(num, body, boxes);
-    ul.append(li);
+  const target = exercise.n == null
+    ? 'Ziel individuell festlegen'
+    : exercise.kind === 'seconds'
+      ? `${exercise.n} Sekunden`
+      : `${exercise.n} Wiederholungen`;
+
+  const controls = keys.map((key, index) => {
+    const side = keys.length > 1
+      ? (index === 0 ? 'Rechts' : 'Links')
+      : title;
+
+    const isChecked = checked.includes(key);
+
+    return `
+      <label class="mob-check">
+        <input
+          type="checkbox"
+          data-mob-phase="${phase}"
+          data-mob-key="${escapeHTML(key)}"
+          ${isChecked ? 'checked' : ''}
+        >
+        <span>${escapeHTML(side)}</span>
+      </label>
+    `;
+  }).join('');
+
+  return `
+    <article class="mob-exercise ${completed ? 'is-done' : ''}">
+      <div class="mob-exercise-main">
+        <strong>${escapeHTML(title)}</strong>
+        <span class="muted">${escapeHTML(target)}</span>
+        ${exerciseDescription(exercise)}
+      </div>
+      <div class="mob-exercise-controls">
+        ${controls}
+      </div>
+    </article>
+  `;
+}
+
+function renderPhase(phase) {
+  const config = PHASE_CONFIG[phase];
+  const container = document.getElementById(config.target);
+
+  if (!container) return;
+
+  const runId = selectedRunId ?? 'general';
+  const exercises = phaseExercises(phase);
+  const checked = checkedFor(mobilityData, runId, phase);
+
+  const done = countDone(checked, exercises);
+  const total = exercises.length;
+  const percent = total ? Math.round((done / total) * 100) : 0;
+
+  container.innerHTML = `
+    <div class="mob-heading">
+      <div>
+        <h3>${escapeHTML(config.title)}</h3>
+        <p class="muted">${escapeHTML(config.description)}</p>
+      </div>
+      <span class="mob-progress">${done}/${total}</span>
+    </div>
+
+    <div
+      class="mob-progress-track"
+      role="progressbar"
+      aria-valuenow="${percent}"
+      aria-valuemin="0"
+      aria-valuemax="100"
+    >
+      <div class="mob-progress-fill" style="width:${percent}%"></div>
+    </div>
+
+    <div class="mob-exercises">
+      ${exercises.map((exercise) =>
+        renderExercise(exercise, phase, checked)
+      ).join('')}
+    </div>
+
+    <button
+      type="button"
+      class="btn btn-secondary"
+      data-mob-reset="${phase}"
+    >
+      Zurücksetzen
+    </button>
+  `;
+}
+
+export function renderMobility(runs = currentRuns) {
+  currentRuns = runs || [];
+
+  if (selectedRunId === null && currentRuns.length) {
+    selectedRunId = String(currentRuns.at(-1).id);
   }
-  host.replaceChildren(head, prog, ul);
+
+  PHASES.forEach(renderPhase);
 }
 
-export function fillMobilitySelect() {
-  const sel = $('selMob');
-  const next = nextRunId();
-  const runs = [...state.runs].filter(hasAnyContent).sort((a, b) => b.id - a.id);
-  sel.replaceChildren();
-  const first = document.createElement('option');
-  first.value = 'next';
-  first.textContent = t('mob.nextRun', { id: next });
-  sel.append(first);
-  for (const r of runs) {
-    const o = document.createElement('option');
-    o.value = String(r.id);
-    o.textContent = `${t('run.label', { id: r.id })} · ${fmtDate(r.date)}`;
-    sel.append(o);
+export function fillMobilitySelect(runs = currentRuns) {
+  currentRuns = runs || [];
+
+  const select = $('#selMob');
+
+  if (!select) return;
+
+  const previous = selectedRunId;
+
+  select.innerHTML = currentRuns.map((run) => `
+    <option value="${run.id}">
+      ${run.date
+        ? new Intl.DateTimeFormat(undefined).format(run.date)
+        : `Training #${run.id}`}
+    </option>
+  `).join('');
+
+  if (!currentRuns.length) {
+    selectedRunId = 'general';
+    select.innerHTML = '<option value="general">Allgemeine Routine</option>';
+    return;
   }
-  const wanted = state.mobRun === 'next' || !state.mobRun ? 'next' : String(state.mobRun);
-  sel.value = [...sel.options].some((o) => o.value === wanted) ? wanted : 'next';
-}
 
-export function renderMobility() {
-  const runId = selectedRunId();
-  renderPhase($('mobBefore'), runId, PHASES[0]);
-  renderPhase($('mobAfter'), runId, PHASES[1]);
+  const exists = currentRuns.some(
+    (run) => String(run.id) === String(previous)
+  );
+
+  selectedRunId = exists
+    ? String(previous)
+    : String(currentRuns.at(-1).id);
+
+  select.value = selectedRunId;
 }
 
 export function bindMobility() {
-  $('selMob').addEventListener('change', (e) => {
-    state.mobRun = e.target.value;
-    saveSettings();
-    renderMobility();
+  const select = $('#selMob');
+
+  select?.addEventListener('change', () => {
+    selectedRunId = select.value;
+    renderMobility(currentRuns);
+  });
+
+  document.addEventListener('change', (event) => {
+    const input = event.target.closest('[data-mob-phase][data-mob-key]');
+
+    if (!input) return;
+
+    const phase = input.dataset.mobPhase;
+    const key = input.dataset.mobKey;
+    const runId = selectedRunId ?? 'general';
+
+    mobilityData = setChecked(
+      mobilityData,
+      runId,
+      phase,
+      key,
+      input.checked
+    );
+
+    saveMobility(mobilityData);
+    renderPhase(phase);
+  });
+
+  document.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-mob-reset]');
+
+    if (!button) return;
+
+    const phase = button.dataset.mobReset;
+    const runId = selectedRunId ?? 'general';
+
+    mobilityData = resetPhase(mobilityData, runId, phase);
+
+    saveMobility(mobilityData);
+    renderPhase(phase);
   });
 }
