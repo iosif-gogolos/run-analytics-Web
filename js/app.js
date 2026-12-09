@@ -127,16 +127,18 @@ function bind() {
     catch { setStatus('status.copyFail', null, true); }
   });
 
+  // Sportart-Filter
   const sportSelect = $('selSport');
-
-if (sportSelect) {
-  sportSelect.value = selectedSport;
-
-  sportSelect.addEventListener('change', (e) => {
-    selectedSport = e.target.value;
-    renderAll();
-  });
-}
+  
+  if (sportSelect) {
+    // Standard: Distance Run
+    sportSelect.value = selectedSport;
+  
+    sportSelect.addEventListener('change', (event) => {
+      selectedSport = event.target.value;
+      renderAll();
+    });
+  }
 
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', renderAll);
 }
