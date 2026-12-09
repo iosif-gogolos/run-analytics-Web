@@ -11,7 +11,7 @@ import { renderMobility, fillMobilitySelect, bindMobility } from './ui/mobility.
 
 const CSV_URL = 'data/runs.csv';
 
-let selectedSport = 'all';
+let selectedSport = 'distance_run';
 
 function getSportRuns() {
   const runs = filterRuns(state.runs, state.rangeDays);
