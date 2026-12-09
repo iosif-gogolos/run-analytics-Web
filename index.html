@@ -45,10 +45,27 @@
       </ul>
     </section>
 
-    <section aria-labelledby="kpiTitle">
-      <h2 id="kpiTitle" class="sr-only">Kennzahlen</h2>
-      <dl id="kpis" class="kpis"></dl>
-    </section>
+<!-- Globale Sportart-Auswahl -->
+<section class="sport-filter" aria-labelledby="sportFilterTitle">
+  <h2 id="sportFilterTitle" class="sr-only">Sportart auswählen</h2>
+
+  <div class="pickers">
+    <label for="selSport">
+      Sportart
+      <select id="selSport">
+        <option value="all">Alle Sportarten</option>
+        <option value="distance_run">Distance Runs</option>
+        <option value="track_field">Track &amp; Field</option>
+      </select>
+    </label>
+  </div>
+</section>
+
+<!-- Dashboard-Kennzahlen -->
+<section aria-labelledby="kpiTitle">
+  <h2 id="kpiTitle" class="sr-only">Kennzahlen</h2>
+  <dl id="kpis" class="kpis"></dl>
+</section>
 
     <section aria-labelledby="tipsTitle">
       <h2 id="tipsTitle">Hinweise aus deinen Daten</h2>
