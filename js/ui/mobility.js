@@ -50,10 +50,10 @@ function escapeHTML(value) {
   })[char]);
 }
 
-function exerciseTitle(exercise, phase) {
+function exerciseTitle(exercise) {
   if (exercise.name) return exercise.name;
 
-  return t(`mob.exercise.${exercise.id}`);
+  return t(`ex.${exercise.id}`);
 }
 
 function exerciseDescription(exercise) {
@@ -265,5 +265,5 @@ export function mobilitySummary(runId) {
 
     return `${labels[phase] ?? phase}: ${done}/${exercises.length}`;
   }).join(' · ');
-}
+
 }
