@@ -243,4 +243,26 @@ export function bindMobility() {
     saveMobility(mobilityData);
     renderPhase(phase);
   });
+
+  
+export function mobilitySummary(runId) {
+  if (runId == null) return '–';
+
+  const id = String(runId);
+
+  return PHASES.map((phase) => {
+    const exercises = phaseExercises(phase);
+    const checked = checkedFor(mobilityData, id, phase);
+    const done = countDone(checked, exercises);
+
+    const labels = {
+      before: 'Vorbereitung',
+      after: 'Nachbereitung',
+      recovery: 'Recovery',
+    };
+
+    return `${labels[phase] ?? phase}: ${done}/${exercises.length}`;
+  }).join(' · ');
+}
+
 }
