@@ -14,17 +14,19 @@ const CSV_URL = 'data/runs.csv';
 let selectedSport = 'all';
 
 function getSportRuns() {
+  const runs = filterRuns(state.runs, state.rangeDays);
+
   if (selectedSport === 'all') {
-    return state.runs;
+    return runs;
   }
 
-  return state.runs.filter(
+  return runs.filter(
     (run) => run.sportType === selectedSport
   );
 }
 
 function renderAll() {
-  const runs = filterRuns(state.runs, state.rangeDays);
+  const runs = getSportRuns();
   renderTrack();
   renderKpis(runs);
   renderTips(runs);
@@ -122,6 +124,17 @@ function bind() {
     try { await navigator.clipboard.writeText(text); setStatus('status.copied'); }
     catch { setStatus('status.copyFail', null, true); }
   });
+
+  const sportSelect = $('selSport');
+
+if (sportSelect) {
+  sportSelect.value = selectedSport;
+
+  sportSelect.addEventListener('change', (e) => {
+    selectedSport = e.target.value;
+    renderAll();
+  });
+}
 
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', renderAll);
 }
