@@ -201,6 +201,7 @@ export function fillMobilitySelect(runs = currentRuns) {
   select.value = selectedRunId;
 }
 
+
 export function bindMobility() {
   const select = $('#selMob');
 
@@ -243,8 +244,9 @@ export function bindMobility() {
     saveMobility(mobilityData);
     renderPhase(phase);
   });
+}
 
-  
+// Eigenständiger Export – außerhalb von bindMobility()
 export function mobilitySummary(runId) {
   if (runId == null) return '–';
 
@@ -263,6 +265,4 @@ export function mobilitySummary(runId) {
 
     return `${labels[phase] ?? phase}: ${done}/${exercises.length}`;
   }).join(' · ');
-}
-
 }
