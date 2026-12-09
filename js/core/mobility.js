@@ -1,5 +1,13 @@
-// Mobilitäts-Checklisten: 15 Übungen, je 10 Wiederholungen bzw. 10 Sekunden, vor und nach jedem Workout.
-// sides: true → rechts und links werden getrennt abgehakt; die Übung zählt erst, wenn beide Seiten erledigt sind.
+
+// Mobilitäts- und Trainings-Checklisten.
+//
+// before: vor dem Training
+// after: nach dem Training
+// recovery: Recovery Day
+//
+// Die bestehenden 15 Übungen bleiben erhalten.
+// Dumbbell Lunges werden separat für Recovery geführt.
+
 export const EXERCISES = [
   { id: 1, kind: 'reps', n: 10, sides: true },
   { id: 2, kind: 'reps', n: 10, sides: true },
@@ -17,31 +25,98 @@ export const EXERCISES = [
   { id: 14, kind: 'seconds', n: 10 },
   { id: 15, kind: 'seconds', n: 10 },
 ];
-export const PHASES = ['before', 'after'];
-export const STORE_KEY = 'runanalytics.mobility.v1';
 
-export const itemKeys = (ex) => (ex.sides ? [`${ex.id}:r`, `${ex.id}:l`] : [String(ex.id)]);
-export const isDone = (ex, checked) => itemKeys(ex).every((k) => checked.includes(k));
-export const countDone = (checked) => EXERCISES.filter((ex) => isDone(ex, checked)).length;
+// Recovery-Übungen.
+// n bleibt null, bis deine ursprüngliche Wiederholungszahl
+// bzw. dein ursprüngliches Trainingsschema bestätigt ist.
+export const RECOVERY_EXERCISES = [
+  {
+    id: 16,
+    kind: 'reps',
+    n: null,
+    sides: true,
+    name: 'Dumbbell Lunges',
+    description: 'Ausfallschritte mit Kurzhanteln',
+  },
+];
+
+export const PHASES = ['before', 'after', 'recovery'];
+
+export const STORE_KEY = 'runanalytics.mobility.v2';
+
+export const EXERCISES_BY_PHASE = {
+  before: EXERCISES,
+  after: EXERCISES,
+  recovery: RECOVERY_EXERCISES,
+};
+
+export const phaseExercises = (phase) =>
+  EXERCISES_BY_PHASE[phase] || EXERCISES;
+
+export const itemKeys = (exercise) =>
+  exercise.sides
+    ? [`${exercise.id}:r`, `${exercise.id}:l`]
+    : [String(exercise.id)];
+
+export const isDone = (exercise, checked) =>
+  itemKeys(exercise).every((key) => checked.includes(key));
+
+export const countDone = (checked, exercises = EXERCISES) =>
+  exercises.filter((exercise) => isDone(exercise, checked)).length;
 
 export function loadMobility(storage = globalThis.localStorage) {
-  try { return JSON.parse(storage.getItem(STORE_KEY)) || {}; } catch { return {}; }
+  try {
+    return JSON.parse(storage.getItem(STORE_KEY)) || {};
+  } catch {
+    return {};
+  }
 }
+
 export function saveMobility(data, storage = globalThis.localStorage) {
-  try { storage.setItem(STORE_KEY, JSON.stringify(data)); } catch { /* privater Modus */ }
+  try {
+    storage.setItem(STORE_KEY, JSON.stringify(data));
+  } catch {
+    // Beispielsweise privater Browsermodus oder voller Speicher.
+  }
 }
 
-export const checkedFor = (data, runId, phase) => (data[String(runId)] && data[String(runId)][phase]) || [];
+export const checkedFor = (data, runId, phase) =>
+  (data[String(runId)] && data[String(runId)][phase]) || [];
 
-/** Setzt/entfernt einen Haken und gibt die neuen Daten zurück (ohne die alten zu verändern). */
 export function setChecked(data, runId, phase, key, value) {
-  const cur = new Set(checkedFor(data, runId, phase));
-  if (value) cur.add(key); else cur.delete(key);
-  const entry = { before: [], after: [], ...(data[String(runId)] || {}), [phase]: [...cur] };
-  return { ...data, [String(runId)]: entry };
+  const current = new Set(checkedFor(data, runId, phase));
+
+  if (value) {
+    current.add(key);
+  } else {
+    current.delete(key);
+  }
+
+  const entry = {
+    before: [],
+    after: [],
+    recovery: [],
+    ...(data[String(runId)] || {}),
+    [phase]: [...current],
+  };
+
+  return {
+    ...data,
+    [String(runId)]: entry,
+  };
 }
 
 export function resetPhase(data, runId, phase) {
-  const entry = { before: [], after: [], ...(data[String(runId)] || {}), [phase]: [] };
-  return { ...data, [String(runId)]: entry };
+  const entry = {
+    before: [],
+    after: [],
+    recovery: [],
+    ...(data[String(runId)] || {}),
+    [phase]: [],
+  };
+
+  return {
+    ...data,
+    [String(runId)]: entry,
+  };
 }
