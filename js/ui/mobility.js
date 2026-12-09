@@ -266,3 +266,4 @@ export function mobilitySummary(runId) {
     return `${labels[phase] ?? phase}: ${done}/${exercises.length}`;
   }).join(' · ');
 }
+}
