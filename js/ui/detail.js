@@ -4,7 +4,7 @@ import { METRICS, metricText, activityLabel } from '../core/metrics.js';
 import { sourceHasData } from '../core/csv.js';
 import { state } from '../state.js';
 import { $ } from './dom.js';
-import { mobilitySummary } from './mobility.js';
+//import { mobilitySummary } from './mobility.js';
 
 export function openDetail(r) {
   const imp = state.imperial;
